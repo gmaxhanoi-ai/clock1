@@ -1,70 +1,66 @@
-
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Lumia Desk Clock</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background-color: #000000;
-    color: #ffffff;
-    font-family: "Segoe UI", Arial, sans-serif;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 15px 25px;
-    overflow: hidden;
-  }
-  .top-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid #333;
-    padding-bottom: 10px;
-  }
-  .date-box { font-size: 22px; color: #00a8ff; font-weight: bold; }
-  .lunar-box { font-size: 22px; color: #fbc531; font-weight: bold; }
-  .clock-container {
-    text-align: center;
-    margin: auto 0;
-  }
-  #clock {
-    font-size: 115px;
-    font-weight: bold;
-    letter-spacing: 2px;
-    line-height: 1;
-    color: #ffffff;
-  }
-  #seconds {
-    font-size: 40px;
-    color: #888;
-    vertical-align: top;
-  }
-  .pomodoro-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #111;
-    padding: 10px 20px;
-    border-radius: 8px;
-    border: 1px solid #222;
-  }
-  .pomo-title { font-size: 18px; color: #aaa; }
-  #pomo-timer { font-size: 28px; font-weight: bold; color: #4cd137; margin: 0 15px; }
-  button {
-    background: #222;
-    color: #fff;
-    border: 1px solid #444;
-    padding: 8px 16px;
-    font-size: 16px;
-    border-radius: 4px;
-    margin-left: 8px;
-  }
-  button:active { background: #00a8ff; }
-</style>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Lumia Desk Clock</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: "Segoe UI", Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 15px 25px;
+      overflow: hidden;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #333;
+      padding-bottom: 10px;
+    }
+    .date-box { font-size: 22px; color: #00a8ff; font-weight: bold; }
+    .lunar-box { font-size: 22px; color: #fbc531; font-weight: bold; }
+    .clock-container { text-align: center; margin: auto 0; }
+    #clock { font-size: 115px; font-weight: bold; letter-spacing: 2px; line-height: 1; color: #ffffff; }
+    #seconds { font-size: 40px; color: #888; vertical-align: top; }
+    
+    /* Khu vực hiển thị Ngày Tốt / Xấu */
+    .auspicious-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #111;
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 1px solid #222;
+      gap: 15px;
+    }
+    .day-quality {
+      font-size: 18px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .good-day { color: #4cd137; }
+    .bad-day { color: #e84118; }
+    .good-hours {
+      font-size: 15px;
+      color: #dcdde1;
+      text-align: right;
+      line-height: 1.4;
+    }
+    .good-hours span {
+      color: #fbc531;
+      font-weight: bold;
+    }
+  </style>
 </head>
 <body>
-
   <div class="top-bar">
     <div class="date-box" id="solar-date">Đang tải...</div>
     <div class="lunar-box" id="lunar-date">Âm lịch...</div>
@@ -74,149 +70,159 @@
     <span id="clock">00:00</span><span id="seconds">00</span>
   </div>
 
-  <div class="pomodoro-bar">
-    <div>
-      <span class="pomo-title">POMODORO:</span>
-      <span id="pomo-timer">25:00</span>
-    </div>
-    <div>
-      <button onclick="togglePomo()" id="pomo-btn">Bắt đầu</button>
-      <button onclick="resetPomo()">Đặt lại</button>
-    </div>
+  <div class="auspicious-bar">
+    <div class="day-quality" id="day-status">Đang tính ngày...</div>
+    <div class="good-hours" id="good-hours">Giờ Hoàng Đạo: ...</div>
   </div>
 
-<script>
-// Thuật toán tính Âm lịch Việt Nam (Hồ Ngọc Đức - rút gọn chuẩn ES5 cho IE)
-var PI = Math.PI;
-function INT(d) { return Math.floor(d); }
-function jdFromDate(dd, mm, yy) {
-  var a = INT((14 - mm) / 12);
-  var y = yy + 4800 - a;
-  var m = mm + 12 * a - 3;
-  var jd = dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - INT(y / 100) + INT(y / 400) - 32045;
-  return jd;
-}
-function NewMoon(k) {
-  var T = k / 1236.85;
-  var T2 = T * T; var T3 = T2 * T;
-  var dr = PI / 180;
-  var Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
-  Jd1 = Jd1 + 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
-  var M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
-  var Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
-  var F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
-  var C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
-  C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
-  C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
-  C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
-  C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
-  C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
-  C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
-  var deltat = (T < -11) ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3) : (-0.000278 + 0.000265 * T + 0.000262 * T2);
-  return Jd1 + C1 - deltat;
-}
-function SunLongitude(jdn) {
-  var T = (jdn - 2451545.0) / 36525;
-  var T2 = T * T; var dr = PI / 180;
-  var M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
-  var L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
-  var DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
-  DL = DL + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
-  var L = (L0 + DL) * dr;
-  L = L - PI * 2 * (INT(L / (PI * 2)));
-  return L;
-}
-function getSunLongitude(dayNumber, timeZone) { return INT(SunLongitude(dayNumber - 0.5 - timeZone / 24) / PI * 6); }
-function getNewMoonDay(k, timeZone) { return INT(NewMoon(k) + 0.5 + timeZone / 24); }
-function getLunarMonth11(yy, timeZone) {
-  var off = jdFromDate(31, 12, yy) - 2415021;
-  var k = INT(off / 29.530588853);
-  var nm = getNewMoonDay(k, timeZone);
-  if (getSunLongitude(nm, timeZone) >= 9) nm = getNewMoonDay(k - 1, timeZone);
-  return nm;
-}
-function getLeapMonthOffset(a11, timeZone) {
-  var k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
-  var last = 0; var i = 1; var arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-  do { last = arc; i++; arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone); } while (arc != last && i < 14);
-  return i - 1;
-}
-function convertSolar2Lunar(dd, mm, yy, timeZone) {
-  var dayNumber = jdFromDate(dd, mm, yy);
-  var k = INT((dayNumber - 2415021.076998695) / 29.530588853);
-  var monthStart = getNewMoonDay(k + 1, timeZone);
-  if (monthStart > dayNumber) monthStart = getNewMoonDay(k, timeZone);
-  var a11 = getLunarMonth11(yy, timeZone);
-  var b11 = a11;
-  var lunarYear;
-  if (a11 >= monthStart) { lunarYear = yy; a11 = getLunarMonth11(yy - 1, timeZone); }
-  else { lunarYear = yy + 1; b11 = getLunarMonth11(yy + 1, timeZone); }
-  var lunarDay = dayNumber - monthStart + 1;
-  var diff = INT((monthStart - a11) / 29);
-  var lunarLeap = 0; var lunarMonth = diff + 11;
-  if (b11 - a11 > 365) {
-    var leapMonthDiff = getLeapMonthOffset(a11, timeZone);
-    if (diff >= leapMonthDiff) {
-      lunarMonth = diff + 10;
-      if (diff == leapMonthDiff) lunarLeap = 1;
+  <script>
+    // Thuật toán tính Âm lịch Việt Nam (Hồ Ngọc Đức - chuẩn ES5)
+    var PI = Math.PI;
+    function INT(d) { return Math.floor(d); }
+    function jdFromDate(dd, mm, yy) {
+      var a = INT((14 - mm) / 12);
+      var y = yy + 4800 - a;
+      var m = mm + 12 * a - 3;
+      return dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - INT(y / 100) + INT(y / 400) - 32045;
     }
-  }
-  if (lunarMonth > 12) lunarMonth = lunarMonth - 12;
-  if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
-  return [lunarDay, lunarMonth, lunarYear, lunarLeap];
-}
+    function NewMoon(k) {
+      var T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = PI / 180;
+      var Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+      Jd1 = Jd1 + 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+      var M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+      var Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+      var F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+      var C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+      C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr);
+      C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr));
+      C1 = C1 + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+      C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+      var deltat = (T < -11) ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3) : (-0.000278 + 0.000265 * T + 0.000262 * T2);
+      return Jd1 + C1 - deltat;
+    }
+    function SunLongitude(jdn) {
+      var T = (jdn - 2451545.0) / 36525, T2 = T * T, dr = PI / 180;
+      var M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+      var L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+      var DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+      DL = DL + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+      var L = (L0 + DL) * dr;
+      return L - PI * 2 * (INT(L / (PI * 2)));
+    }
+    function getSunLongitude(dayNumber, timeZone) { return INT(SunLongitude(dayNumber - 0.5 - timeZone / 24) / PI * 6); }
+    function getNewMoonDay(k, timeZone) { return INT(NewMoon(k) + 0.5 + timeZone / 24); }
+    function getLunarMonth11(yy, timeZone) {
+      var off = jdFromDate(31, 12, yy) - 2415021;
+      var k = INT(off / 29.530588853);
+      var nm = getNewMoonDay(k, timeZone);
+      if (getSunLongitude(nm, timeZone) >= 9) nm = getNewMoonDay(k - 1, timeZone);
+      return nm;
+    }
+    function getLeapMonthOffset(a11, timeZone) {
+      var k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+      var last = 0, i = 1, arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
+      do { last = arc; i++; arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone); } while (arc != last && i < 14);
+      return i - 1;
+    }
+    function convertSolar2Lunar(dd, mm, yy, timeZone) {
+      var dayNumber = jdFromDate(dd, mm, yy);
+      var k = INT((dayNumber - 2415021.076998695) / 29.530588853);
+      var monthStart = getNewMoonDay(k + 1, timeZone);
+      if (monthStart > dayNumber) monthStart = getNewMoonDay(k, timeZone);
+      var a11 = getLunarMonth11(yy, timeZone), b11 = a11, lunarYear;
+      if (a11 >= monthStart) { lunarYear = yy; a11 = getLunarMonth11(yy - 1, timeZone); }
+      else { lunarYear = yy + 1; b11 = getLunarMonth11(yy + 1, timeZone); }
+      var lunarDay = dayNumber - monthStart + 1;
+      var diff = INT((monthStart - a11) / 29), lunarLeap = 0, lunarMonth = diff + 11;
+      if (b11 - a11 > 365) {
+        var leapMonthDiff = getLeapMonthOffset(a11, timeZone);
+        if (diff >= leapMonthDiff) { lunarMonth = diff + 10; if (diff == leapMonthDiff) lunarLeap = 1; }
+      }
+      if (lunarMonth > 12) lunarMonth = lunarMonth - 12;
+      if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+      return [lunarDay, lunarMonth, lunarYear, lunarLeap, dayNumber];
+    }
 
-var CAN = ["Canh", "Tân", "Nhâm", "Quý", "Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ"];
-var CHI = ["Thân", "Dậu", "Tuất", "Hợi", "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi"];
-var DAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+    var CAN = ["Canh", "Tân", "Nhâm", "Quý", "Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ"];
+    var CHI = ["Thân", "Dậu", "Tuất", "Hợi", "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi"];
+    var CHI_NGAY = ["Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ", "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"];
+    var CAN_NGAY = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
+    var DAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
-function pad(n) { return n < 10 ? "0" + n : n; }
+    // Bảng tính Ngày Hoàng Đạo / Hắc Đạo theo Tháng Âm lịch (0=Tý ... 11=Hợi)
+    // 1 = Hoàng đạo (Tốt), 0 = Hắc đạo (Xấu)
+    var HOANG_DAO_THANG = {
+      1: [1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0], // Tháng 1, 7
+      2: [0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0], // Tháng 2, 8
+      3: [0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1], // Tháng 3, 9
+      4: [0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1], // Tháng 4, 10
+      5: [1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0], // Tháng 5, 11
+      6: [0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1]  // Tháng 6, 12
+    };
 
-function updateTime() {
-  var now = new Date();
-  document.getElementById("clock").innerHTML = pad(now.getHours()) + ":" + pad(now.getMinutes());
-  document.getElementById("seconds").innerHTML = pad(now.getSeconds());
-  
-  var d = now.getDate(), m = now.getMonth() + 1, y = now.getFullYear();
-  document.getElementById("solar-date").innerHTML = DAYS[now.getDay()] + ", " + pad(d) + "/" + pad(m) + "/" + y;
-  
-  var lunar = convertSolar2Lunar(d, m, y, 7);
-  var yearName = CAN[lunar[2] % 10] + " " + CHI[lunar[2] % 12];
-  var leapStr = lunar[3] == 1 ? " (Nhuận)" : "";
-  document.getElementById("lunar-date").innerHTML = "Âm lịch: " + pad(lunar[0]) + "/" + pad(lunar[1]) + leapStr + " (" + yearName + ")";
-}
-setInterval(updateTime, 1000);
-updateTime();
+    var TEN_SAO = {
+      1: ["Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận"],
+      2: ["Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ"],
+      3: ["Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường"],
+      4: ["Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức"],
+      5: ["Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước"],
+      6: ["Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường"]
+    };
 
-// Pomodoro 25 phút
-var pomoTime = 25 * 60;
-var pomoInterval = null;
-function renderPomo() {
-  var m = Math.floor(pomoTime / 60);
-  var s = pomoTime % 60;
-  document.getElementById("pomo-timer").innerHTML = pad(m) + ":" + pad(s);
-}
-function togglePomo() {
-  var btn = document.getElementById("pomo-btn");
-  if (pomoInterval) {
-    clearInterval(pomoInterval);
-    pomoInterval = null;
-    btn.innerHTML = "Tiếp tục";
-  } else {
-    btn.innerHTML = "Tạm dừng";
-    pomoInterval = setInterval(function() {
-      if (pomoTime > 0) { pomoTime--; renderPomo(); }
-      else { clearInterval(pomoInterval); pomoInterval = null; btn.innerHTML = "Xong!"; }
-    }, 1000);
-  }
-}
-function resetPomo() {
-  clearInterval(pomoInterval);
-  pomoInterval = null;
-  pomoTime = 25 * 60;
-  document.getElementById("pomo-btn").innerHTML = "Bắt đầu";
-  renderPomo();
-}
-</script>
+    // Bảng tính Giờ Hoàng Đạo theo Chi của Ngày
+    var GIO_HOANG_DAO = [
+      "Tý (23-1h), Sửu (1-3h), Mão (5-7h), Ngọ (11-13h), Thân (15-17h), Dậu (17-19h)", // Ngày Tý, Ngọ
+      "Dần (3-5h), Mão (5-7h), Tỵ (9-11h), Thân (15-17h), Tuất (19-21h), Hợi (21-23h)", // Ngày Sửu, Mùi
+      "Tý (23-1h), Sửu (1-3h), Thìn (7-9h), Tỵ (9-11h), Mùi (13-15h), Tuất (19-21h)",   // Ngày Dần, Thân
+      "Tý (23-1h), Dần (3-5h), Mão (5-7h), Ngọ (11-13h), Mùi (13-15h), Dậu (17-19h)",   // Ngày Mão, Dậu
+      "Dần (3-5h), Thìn (7-9h), Tỵ (9-11h), Thân (15-17h), Dậu (17-19h), Hợi (21-23h)", // Ngày Thìn, Tuất
+      "Sửu (1-3h), Thìn (7-9h), Ngọ (11-13h), Mùi (13-15h), Tuất (19-21h), Hợi (21-23h)" // Ngày Tỵ, Hợi
+    ];
+
+    function pad(n) { return n < 10 ? "0" + n : n; }
+
+    function updateTime() {
+      var now = new Date();
+      document.getElementById("clock").innerHTML = pad(now.getHours()) + ":" + pad(now.getMinutes());
+      document.getElementById("seconds").innerHTML = pad(now.getSeconds());
+
+      var d = now.getDate(), m = now.getMonth() + 1, y = now.getFullYear();
+      document.getElementById("solar-date").innerHTML = DAYS[now.getDay()] + ", " + pad(d) + "/" + pad(m) + "/" + y;
+
+      var lunar = convertSolar2Lunar(d, m, y, 7);
+      var yearName = CAN[lunar[2] % 10] + " " + CHI[lunar[2] % 12];
+      var leapStr = lunar[3] == 1 ? " (Nhuận)" : "";
+      
+      // Tính Can Chi của Ngày
+      var jd = lunar[4];
+      var canNgayIdx = (jd + 9) % 10;
+      var chiNgayIdx = (jd + 1) % 12;
+      var ngayCanChi = CAN_NGAY[canNgayIdx] + " " + CHI_NGAY[chiNgayIdx];
+
+      document.getElementById("lunar-date").innerHTML =
+        "Âm: " + pad(lunar[0]) + "/" + pad(lunar[1]) + leapStr + " · Ngày " + ngayCanChi + " (" + yearName + ")";
+
+      // Xác định Ngày Hoàng Đạo / Hắc Đạo
+      var thangGroup = ((lunar[1] - 1) % 6) + 1;
+      var isGood = HOANG_DAO_THANG[thangGroup][chiNgayIdx] === 1;
+      var tenSao = TEN_SAO[thangGroup][chiNgayIdx];
+      var statusEl = document.getElementById("day-status");
+
+      if (isGood) {
+        statusEl.className = "day-quality good-day";
+        statusEl.innerHTML = "★ NGÀY HOÀNG ĐẠO (" + tenSao + ")";
+      } else {
+        statusEl.className = "day-quality bad-day";
+        statusEl.innerHTML = "✖ NGÀY HẮC ĐẠO (" + tenSao + ")";
+      }
+
+      // Hiển thị Giờ Hoàng Đạo trong ngày
+      var gioList = GIO_HOANG_DAO[chiNgayIdx % 6];
+      document.getElementById("good-hours").innerHTML = "<span>Giờ Hoàng Đạo:</span> " + gioList;
+    }
+
+    setInterval(updateTime, 1000);
+    updateTime();
+  </script>
 </body>
 </html>
