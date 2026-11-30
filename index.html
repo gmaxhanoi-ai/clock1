@@ -31,15 +31,16 @@
     #seconds { font-size: 40px; color: #888; vertical-align: top; }
     
     /* Khu vực hiển thị Ngày Tốt / Xấu */
+   /* Khu vực hiển thị Ngày Tốt / Xấu xếp trên - dưới */
     .auspicious-bar {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      align-items: flex-start;
       background: #111;
       padding: 12px 20px;
       border-radius: 8px;
       border: 1px solid #222;
-      gap: 15px;
+      gap: 6px;
     }
     .day-quality {
       font-size: 18px;
@@ -51,8 +52,12 @@
     .good-hours {
       font-size: 15px;
       color: #dcdde1;
-      text-align: right;
+      text-align: left;
       line-height: 1.4;
+    }
+    .good-hours span {
+      color: #fbc531;
+      font-weight: bold;
     }
     .good-hours span {
       color: #fbc531;
