@@ -30,21 +30,39 @@
     #clock { font-size: 115px; font-weight: bold; letter-spacing: 2px; line-height: 1; color: #ffffff; }
     #seconds { font-size: 40px; color: #888; vertical-align: top; }
 
-    /* Khu vực hiển thị Dự báo thời tiết xếp trên - dưới */
+    /* Khu vực hiển thị thời tiết kèm hình ảnh */
     .weather-bar {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       background: #111;
       padding: 12px 20px;
       border-radius: 8px;
       border: 1px solid #222;
-      gap: 6px;
+      gap: 16px;
+    }
+    .weather-art {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .weather-art svg {
+      width: 64px;
+      height: 64px;
+      display: block;
+    }
+    .weather-content {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
     }
     .weather-main {
       font-size: 18px;
       font-weight: bold;
-      color: #4cd137;
+      color: #fbc531;
     }
     .weather-details {
       font-size: 15px;
@@ -53,7 +71,7 @@
       line-height: 1.4;
     }
     .weather-details span {
-      color: #fbc531;
+      color: #4cd137;
       font-weight: bold;
     }
   </style>
@@ -69,15 +87,62 @@
   </div>
 
   <div class="weather-bar">
-    <div class="weather-main" id="weather-status">Đang tải thời tiết...</div>
-    <div class="weather-details" id="weather-forecast">Dự báo: Đang cập nhật...</div>
+    <div class="weather-art" id="weather-visual"></div>
+    <div class="weather-content">
+      <div class="weather-main" id="weather-status">Đang tải thời tiết...</div>
+      <div class="weather-details" id="weather-forecast">Dự báo: Đang cập nhật...</div>
+    </div>
   </div>
 
   <script>
-    // Tọa độ mặc định: Hà Nội (bạn có thể đổi lat/lon theo khu vực mong muốn)
     var LAT = 21.0285;
     var LON = 105.8542;
     var LOCATION_NAME = "Hà Nội";
+
+    // Hình ảnh SVG trời nắng / trời mưa / mây
+    var ART_SUNNY =
+      '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+        '<circle cx="32" cy="32" r="13" fill="#fbc531"/>' +
+        '<g stroke="#fbc531" stroke-width="3.5" stroke-linecap="round">' +
+          '<line x1="32" y1="5" x2="32" y2="12"/>' +
+          '<line x1="32" y1="52" x2="32" y2="59"/>' +
+          '<line x1="5" y1="32" x2="12" y2="32"/>' +
+          '<line x1="52" y1="32" x2="59" y2="32"/>' +
+          '<line x1="12.9" y1="12.9" x2="17.8" y2="17.8"/>' +
+          '<line x1="46.2" y1="46.2" x2="51.1" y2="51.1"/>' +
+          '<line x1="51.1" y1="12.9" x2="46.2" y2="17.8"/>' +
+          '<line x1="17.8" y1="46.2" x2="12.9" y2="51.1"/>' +
+        '</g>' +
+      '</svg>';
+
+    var ART_RAINY =
+      '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+        '<path d="M19 38H45C50.5 38 55 33.8 55 28.5C55 23.6 51.2 19.5 46.3 19.1C44.4 13.8 39.3 10 33.3 10C25.6 10 19.3 16.3 19.3 24C19.3 24.4 19.3 24.7 19.4 25.1C14.7 25.7 11 29.7 11 34.5C11 39.7 14.6 38 19 38Z" fill="#718093"/>' +
+        '<g stroke="#00a8ff" stroke-width="3.2" stroke-linecap="round">' +
+          '<line x1="22" y1="43" x2="18" y2="54"/>' +
+          '<line x1="33" y1="43" x2="29" y2="54"/>' +
+          '<line x1="44" y1="43" x2="40" y2="54"/>' +
+        '</g>' +
+      '</svg>';
+
+    var ART_CLOUDY =
+      '<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+        '<circle cx="43" cy="21" r="9" fill="#fbc531"/>' +
+        '<path d="M18 44H46C51 44 55 40.2 55 35.5C55 31.1 51.6 27.5 47.2 27.1C45.3 22.3 40.6 19 35.1 19C28.1 19 22.4 24.7 22.4 31.7C22.4 32 22.4 32.3 22.4 32.6C18.2 33.2 15 36.8 15 41.2C15 42.8 16.3 44 18 44Z" fill="#dcdde1"/>' +
+      '</svg>';
+
+    function getWeatherArt(code) {
+      // Mưa phùn, mưa, mưa rào, dông
+      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 99)) {
+        return ART_RAINY;
+      }
+      // Trời quang hoặc ít mây
+      if (code === 0 || code === 1) {
+        return ART_SUNNY;
+      }
+      // Mây / sương mù
+      return ART_CLOUDY;
+    }
 
     // Thuật toán tính Âm lịch Việt Nam (Hồ Ngọc Đức - chuẩn ES5)
     var PI = Math.PI;
@@ -153,15 +218,14 @@
     var DAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
     function describeWeatherCode(code) {
-      if (code === 0) return "Trời quang";
-      if (code === 1 || code === 2) return "Ít mây / Nắng nhẹ";
+      if (code === 0) return "Trời nắng quang";
+      if (code === 1 || code === 2) return "Nắng nhẹ / Ít mây";
       if (code === 3) return "Nhiều mây";
       if (code === 45 || code === 48) return "Sương mù";
       if (code >= 51 && code <= 57) return "Mưa phùn";
-      if (code >= 61 && code <= 67) return "Có mưa";
-      if (code >= 71 && code <= 77) return "Mưa tuyết / Giá lạnh";
+      if (code >= 61 && code <= 67) return "Trời mưa";
       if (code >= 80 && code <= 82) return "Mưa rào";
-      if (code >= 95) return "Dông bão";
+      if (code >= 95) return "Mưa dông";
       return "Thời tiết thay đổi";
     }
 
@@ -183,6 +247,7 @@
           var humNow = cur.relative_humidity_2m;
           var windNow = Math.round(cur.wind_speed_10m);
 
+          document.getElementById("weather-visual").innerHTML = getWeatherArt(cur.weather_code);
           document.getElementById("weather-status").innerHTML =
             LOCATION_NAME + ": " + tempNow + "°C · " + descNow;
 
@@ -197,13 +262,14 @@
           var tomorrowMax = Math.round(daily.temperature_2m_max[1]);
 
           document.getElementById("weather-forecast").innerHTML =
-            "<span>Hôm nay:</span> " + tMin + "°C – " + tMax + "°C · Độ ẩm " + humNow + "% · Gió " + windNow + " km/h · Khả năng mưa " + rainProb +
+            "<span>Hôm nay:</span> " + tMin + "°C – " + tMax + "°C · Độ ẩm " + humNow + "% · Gió " + windNow + " km/h · Mưa " + rainProb +
             "<br><span>Ngày mai:</span> " + tomorrowMin + "°C – " + tomorrowMax + "°C (" + tomorrowDesc + ")";
         })
         .catch(function() {
           var statusEl = document.getElementById("weather-status");
           if (statusEl.innerHTML.indexOf("Đang tải") !== -1) {
-            statusEl.innerHTML = LOCATION_NAME + ": Không lấy được dữ liệu thời tiết";
+            document.getElementById("weather-visual").innerHTML = ART_CLOUDY;
+            statusEl.innerHTML = LOCATION_NAME + ": Chưa cập nhật được thời tiết";
             document.getElementById("weather-forecast").innerHTML =
               "<span>Dự báo:</span> Kiểm tra kết nối mạng hoặc thử tải lại trang.";
           }
