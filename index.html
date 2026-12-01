@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Lumia Desk Clock</title>
- <style>
+  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background-color: #000000;
@@ -29,10 +29,9 @@
     .clock-container { text-align: center; margin: auto 0; }
     #clock { font-size: 115px; font-weight: bold; letter-spacing: 2px; line-height: 1; color: #ffffff; }
     #seconds { font-size: 40px; color: #888; vertical-align: top; }
-    
-    /* Khu vực hiển thị Ngày Tốt / Xấu */
-   /* Khu vực hiển thị Ngày Tốt / Xấu xếp trên - dưới */
-    .auspicious-bar {
+
+    /* Khu vực hiển thị Dự báo thời tiết xếp trên - dưới */
+    .weather-bar {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -42,24 +41,18 @@
       border: 1px solid #222;
       gap: 6px;
     }
-    .day-quality {
+    .weather-main {
       font-size: 18px;
       font-weight: bold;
-      white-space: nowrap;
+      color: #4cd137;
     }
-    .good-day { color: #4cd137; }
-    .bad-day { color: #e84118; }
-    .good-hours {
+    .weather-details {
       font-size: 15px;
       color: #dcdde1;
       text-align: left;
       line-height: 1.4;
     }
-    .good-hours span {
-      color: #fbc531;
-      font-weight: bold;
-    }
-    .good-hours span {
+    .weather-details span {
       color: #fbc531;
       font-weight: bold;
     }
@@ -75,12 +68,17 @@
     <span id="clock">00:00</span><span id="seconds">00</span>
   </div>
 
-  <div class="auspicious-bar">
-    <div class="day-quality" id="day-status">Đang tính ngày...</div>
-    <div class="good-hours" id="good-hours">Giờ Hoàng Đạo: ...</div>
+  <div class="weather-bar">
+    <div class="weather-main" id="weather-status">Đang tải thời tiết...</div>
+    <div class="weather-details" id="weather-forecast">Dự báo: Đang cập nhật...</div>
   </div>
 
   <script>
+    // Tọa độ mặc định: Hà Nội (bạn có thể đổi lat/lon theo khu vực mong muốn)
+    var LAT = 21.0285;
+    var LON = 105.8542;
+    var LOCATION_NAME = "Hà Nội";
+
     // Thuật toán tính Âm lịch Việt Nam (Hồ Ngọc Đức - chuẩn ES5)
     var PI = Math.PI;
     function INT(d) { return Math.floor(d); }
@@ -154,35 +152,63 @@
     var CAN_NGAY = ["Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý"];
     var DAYS = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
-    // Bảng tính Ngày Hoàng Đạo / Hắc Đạo theo Tháng Âm lịch (0=Tý ... 11=Hợi)
-    // 1 = Hoàng đạo (Tốt), 0 = Hắc đạo (Xấu)
-    var HOANG_DAO_THANG = {
-      1: [1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0], // Tháng 1, 7
-      2: [0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0], // Tháng 2, 8
-      3: [0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1], // Tháng 3, 9
-      4: [0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1], // Tháng 4, 10
-      5: [1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0], // Tháng 5, 11
-      6: [0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1]  // Tháng 6, 12
-    };
+    function describeWeatherCode(code) {
+      if (code === 0) return "Trời quang";
+      if (code === 1 || code === 2) return "Ít mây / Nắng nhẹ";
+      if (code === 3) return "Nhiều mây";
+      if (code === 45 || code === 48) return "Sương mù";
+      if (code >= 51 && code <= 57) return "Mưa phùn";
+      if (code >= 61 && code <= 67) return "Có mưa";
+      if (code >= 71 && code <= 77) return "Mưa tuyết / Giá lạnh";
+      if (code >= 80 && code <= 82) return "Mưa rào";
+      if (code >= 95) return "Dông bão";
+      return "Thời tiết thay đổi";
+    }
 
-    var TEN_SAO = {
-      1: ["Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận"],
-      2: ["Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ"],
-      3: ["Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường"],
-      4: ["Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức"],
-      5: ["Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường", "Thiên Hình", "Chu Tước"],
-      6: ["Thiên Hình", "Chu Tước", "Kim Quỹ", "Thiên Đức", "Bạch Hổ", "Ngọc Đường", "Thiên Lao", "Huyền Vũ", "Tư Mệnh", "Câu Trận", "Thanh Long", "Minh Đường"]
-    };
+    function updateWeather() {
+      var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT +
+                "&longitude=" + LON +
+                "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+                "&timezone=Asia%2FBangkok&forecast_days=2";
 
-    // Bảng tính Giờ Hoàng Đạo theo Chi của Ngày
-    var GIO_HOANG_DAO = [
-      "Tý (23-1h), Sửu (1-3h), Mão (5-7h), Ngọ (11-13h), Thân (15-17h), Dậu (17-19h)", // Ngày Tý, Ngọ
-      "Dần (3-5h), Mão (5-7h), Tỵ (9-11h), Thân (15-17h), Tuất (19-21h), Hợi (21-23h)", // Ngày Sửu, Mùi
-      "Tý (23-1h), Sửu (1-3h), Thìn (7-9h), Tỵ (9-11h), Mùi (13-15h), Tuất (19-21h)",   // Ngày Dần, Thân
-      "Tý (23-1h), Dần (3-5h), Mão (5-7h), Ngọ (11-13h), Mùi (13-15h), Dậu (17-19h)",   // Ngày Mão, Dậu
-      "Dần (3-5h), Thìn (7-9h), Tỵ (9-11h), Thân (15-17h), Dậu (17-19h), Hợi (21-23h)", // Ngày Thìn, Tuất
-      "Sửu (1-3h), Thìn (7-9h), Ngọ (11-13h), Mùi (13-15h), Tuất (19-21h), Hợi (21-23h)" // Ngày Tỵ, Hợi
-    ];
+      fetch(url)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (!data || !data.current || !data.daily) return;
+          var cur = data.current;
+          var daily = data.daily;
+          var descNow = describeWeatherCode(cur.weather_code);
+          var tempNow = Math.round(cur.temperature_2m);
+          var humNow = cur.relative_humidity_2m;
+          var windNow = Math.round(cur.wind_speed_10m);
+
+          document.getElementById("weather-status").innerHTML =
+            LOCATION_NAME + ": " + tempNow + "°C · " + descNow;
+
+          var tMin = Math.round(daily.temperature_2m_min[0]);
+          var tMax = Math.round(daily.temperature_2m_max[0]);
+          var rainProb = daily.precipitation_probability_max && daily.precipitation_probability_max[0] != null
+            ? daily.precipitation_probability_max[0] + "%"
+            : "--";
+
+          var tomorrowDesc = describeWeatherCode(daily.weather_code[1]);
+          var tomorrowMin = Math.round(daily.temperature_2m_min[1]);
+          var tomorrowMax = Math.round(daily.temperature_2m_max[1]);
+
+          document.getElementById("weather-forecast").innerHTML =
+            "<span>Hôm nay:</span> " + tMin + "°C – " + tMax + "°C · Độ ẩm " + humNow + "% · Gió " + windNow + " km/h · Khả năng mưa " + rainProb +
+            "<br><span>Ngày mai:</span> " + tomorrowMin + "°C – " + tomorrowMax + "°C (" + tomorrowDesc + ")";
+        })
+        .catch(function() {
+          var statusEl = document.getElementById("weather-status");
+          if (statusEl.innerHTML.indexOf("Đang tải") !== -1) {
+            statusEl.innerHTML = LOCATION_NAME + ": Không lấy được dữ liệu thời tiết";
+            document.getElementById("weather-forecast").innerHTML =
+              "<span>Dự báo:</span> Kiểm tra kết nối mạng hoặc thử tải lại trang.";
+          }
+        });
+    }
 
     function pad(n) { return n < 10 ? "0" + n : n; }
 
@@ -197,8 +223,7 @@
       var lunar = convertSolar2Lunar(d, m, y, 7);
       var yearName = CAN[lunar[2] % 10] + " " + CHI[lunar[2] % 12];
       var leapStr = lunar[3] == 1 ? " (Nhuận)" : "";
-      
-      // Tính Can Chi của Ngày
+
       var jd = lunar[4];
       var canNgayIdx = (jd + 9) % 10;
       var chiNgayIdx = (jd + 1) % 12;
@@ -206,28 +231,13 @@
 
       document.getElementById("lunar-date").innerHTML =
         "Âm: " + pad(lunar[0]) + "/" + pad(lunar[1]) + leapStr + " · Ngày " + ngayCanChi + " (" + yearName + ")";
-
-      // Xác định Ngày Hoàng Đạo / Hắc Đạo
-      var thangGroup = ((lunar[1] - 1) % 6) + 1;
-      var isGood = HOANG_DAO_THANG[thangGroup][chiNgayIdx] === 1;
-      var tenSao = TEN_SAO[thangGroup][chiNgayIdx];
-      var statusEl = document.getElementById("day-status");
-
-      if (isGood) {
-        statusEl.className = "day-quality good-day";
-        statusEl.innerHTML = "★ NGÀY HOÀNG ĐẠO (" + tenSao + ")";
-      } else {
-        statusEl.className = "day-quality bad-day";
-        statusEl.innerHTML = "✖ NGÀY HẮC ĐẠO (" + tenSao + ")";
-      }
-
-      // Hiển thị Giờ Hoàng Đạo trong ngày
-      var gioList = GIO_HOANG_DAO[chiNgayIdx % 6];
-      document.getElementById("good-hours").innerHTML = "<span>Giờ Hoàng Đạo:</span> " + gioList;
     }
 
     setInterval(updateTime, 1000);
     updateTime();
+
+    updateWeather();
+    setInterval(updateWeather, 15 * 60 * 1000);
   </script>
 </body>
 </html>
