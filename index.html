@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lumia Desk Clock</title>
   <style>
     * {
@@ -16,15 +16,14 @@
       height: 100%;
       background-color: #050507;
       color: #f3f5f8;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: Arial, Helvetica, sans-serif;
       overflow: hidden;
-      -webkit-text-size-adjust: 100%;
     }
 
     .app {
       width: 100%;
       height: 100%;
-      padding: 18px 24px 20px;
+      padding: 16px 22px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -34,9 +33,9 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 12px;
-      font-size: 16px;
-      font-weight: 600;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
       line-height: 1.35;
     }
 
@@ -55,94 +54,82 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 8px 0;
     }
 
     .clock-wrap {
-      display: inline-flex;
-      align-items: flex-start;
+      display: inline-block;
       line-height: 1;
     }
 
     .clock-hm {
-      font-size: 108px;
+      display: inline-block;
+      font-size: 96px;
       font-weight: 700;
-      letter-spacing: -2px;
       color: #ffffff;
+      vertical-align: top;
     }
 
     .clock-sec {
-      font-size: 32px;
-      font-weight: 500;
+      display: inline-block;
+      font-size: 28px;
+      font-weight: 600;
       color: #b8c0cc;
-      margin-left: 8px;
+      margin-left: 6px;
       margin-top: 8px;
+      vertical-align: top;
     }
 
     .weather-card {
       background-color: #111318;
       border: 1px solid #222630;
-      border-radius: 14px;
-      padding: 14px 18px;
+      border-radius: 12px;
+      padding: 12px 16px;
+      min-height: 64px;
+    }
+
+    .weather-row {
       display: flex;
       align-items: center;
-      gap: 14px;
-      min-height: 78px;
     }
 
     .weather-icon {
-      width: 34px;
-      height: 34px;
-      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       background-color: #f5c451;
-      box-shadow: 0 0 14px rgba(245, 196, 81, 0.35);
-    }
-
-    .weather-body {
-      flex: 1;
-      min-width: 0;
+      margin-right: 12px;
+      flex-shrink: 0;
     }
 
     .weather-status {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       color: #ffffff;
-      margin-bottom: 4px;
     }
 
-    .weather-detail,
-    .weather-tomorrow {
-      font-size: 13px;
+    .weather-sub {
+      font-size: 12px;
       color: #c7ced8;
-      line-height: 1.4;
+      margin-top: 4px;
+      line-height: 1.35;
     }
 
     @media (max-width: 600px) {
-      .app {
-        padding: 14px 16px 16px;
-      }
       .top-bar {
         font-size: 13px;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .lunar-date {
-        text-align: left;
       }
       .clock-hm {
-        font-size: 74px;
+        font-size: 68px;
       }
       .clock-sec {
-        font-size: 22px;
+        font-size: 20px;
         margin-top: 4px;
       }
       .weather-status {
-        font-size: 14px;
+        font-size: 13px;
       }
-      .weather-detail,
-      .weather-tomorrow {
-        font-size: 12px;
+      .weather-sub {
+        font-size: 11px;
       }
     }
   </style>
@@ -156,85 +143,58 @@
 
     <div class="clock-center">
       <div class="clock-wrap">
-        <div id="clock-hm" class="clock-hm">00:00</div>
-        <div id="clock-sec" class="clock-sec">00</div>
+        <span id="clock-hm" class="clock-hm">00:00</span><span id="clock-sec" class="clock-sec">00</span>
       </div>
     </div>
 
     <div class="weather-card">
-      <div id="weather-icon" class="weather-icon"></div>
-      <div class="weather-body">
-        <div id="weather-status" class="weather-status">Hà Nội: Đang kiểm tra thời tiết...</div>
-        <div id="weather-detail" class="weather-detail"></div>
-        <div id="weather-tomorrow" class="weather-tomorrow"></div>
+      <div class="weather-row">
+        <div id="weather-icon" class="weather-icon"></div>
+        <div>
+          <div id="weather-status" class="weather-status">Hà Nội: Chưa cập nhật thời tiết</div>
+          <div id="weather-detail" class="weather-sub"></div>
+          <div id="weather-tomorrow" class="weather-sub"></div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
+    // KHOI 1: DONG HO & LICH DUONG / AM (CHAY DOC LAP, KHONG PHU THUOC MANG)
     (function () {
       var WEEKDAYS = [
         "Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư",
         "Thứ Năm", "Thứ Sáu", "Thứ Bảy"
       ];
-
       var CAN = [
         "Giáp", "Ất", "Bính", "Đinh", "Mậu",
         "Kỷ", "Canh", "Tân", "Nhâm", "Quý"
       ];
-
       var CHI = [
         "Tý", "Sửu", "Dần", "Mão", "Thìn", "Tỵ",
         "Ngọ", "Mùi", "Thân", "Dậu", "Tuất", "Hợi"
       ];
 
-      var CACHE_KEY = "lumia_desk_clock_weather_v1";
-      var CACHE_TTL_MS = 30 * 60 * 1000;
-      var REQUEST_TIMEOUT_MS = 6000;
-      var API_URL =
-        "https://api.open-meteo.com/v1/forecast?latitude=21.0285&longitude=105.8542" +
-        "&current_weather=true&hourly=relativehumidity_2m,precipitation_probability" +
-        "&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=Asia%2FBangkok";
-
-      var elSolar = document.getElementById("solar-date");
-      var elLunar = document.getElementById("lunar-date");
-      var elHm = document.getElementById("clock-hm");
-      var elSec = document.getElementById("clock-sec");
-      var elWeatherIcon = document.getElementById("weather-icon");
-      var elWeatherStatus = document.getElementById("weather-status");
-      var elWeatherDetail = document.getElementById("weather-detail");
-      var elWeatherTomorrow = document.getElementById("weather-tomorrow");
-
-      function pad2(num) {
-        return num < 10 ? "0" + num : String(num);
+      function pad2(n) {
+        return n < 10 ? "0" + n : String(n);
       }
 
-      function setText(el, txt) {
+      function setText(id, txt) {
+        var el = document.getElementById(id);
         if (el) {
-          el.textContent = txt;
+          el.innerHTML = txt;
         }
       }
 
-      // Chuyen doi duong lich sang am lich (thuat toan Ho Ngoc Duc)
       function jdFromDate(dd, mm, yy) {
         var a = Math.floor((14 - mm) / 12);
         var y = yy + 4800 - a;
         var m = mm + 12 * a - 3;
-        var jd =
-          dd +
-          Math.floor((153 * m + 2) / 5) +
-          365 * y +
-          Math.floor(y / 4) -
-          Math.floor(y / 100) +
-          Math.floor(y / 400) -
-          32045;
+        var jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y +
+          Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
         if (jd < 2299161) {
-          jd =
-            dd +
-            Math.floor((153 * m + 2) / 5) +
-            365 * y +
-            Math.floor(y / 4) -
-            32083;
+          jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y +
+            Math.floor(y / 4) - 32083;
         }
         return jd;
       }
@@ -244,18 +204,12 @@
         var T2 = T * T;
         var T3 = T2 * T;
         var dr = Math.PI / 180;
-        var Jd1 =
-          2415020.75933 +
-          29.53058868 * k +
-          0.0001178 * T2 -
-          0.000000155 * T3;
+        var Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
         Jd1 = Jd1 + 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
         var M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
         var Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
         var F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
-        var C1 =
-          (0.1734 - 0.000393 * T) * Math.sin(M * dr) +
-          0.0021 * Math.sin(2 * M * dr);
+        var C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * M * dr);
         C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(2 * Mpr * dr);
         C1 = C1 - 0.0004 * Math.sin(3 * Mpr * dr);
         C1 = C1 + 0.0104 * Math.sin(2 * F * dr) - 0.0051 * Math.sin((M + Mpr) * dr);
@@ -264,12 +218,7 @@
         C1 = C1 + 0.001 * Math.sin((2 * F - Mpr) * dr) + 0.0005 * Math.sin((2 * Mpr + M) * dr);
         var deltat;
         if (T < -11) {
-          deltat =
-            0.001 +
-            0.000839 * T +
-            0.0002261 * T2 -
-            0.00000845 * T3 -
-            0.000000081 * T3 * T;
+          deltat = 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T3 * T;
         } else {
           deltat = -0.000278 + 0.000265 * T + 0.000262 * T2;
         }
@@ -282,10 +231,8 @@
         var dr = Math.PI / 180;
         var M = 357.5291 + 35999.0503 * T - 0.0001559 * T2 - 0.00000048 * T2 * T;
         var L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
-        var DL =
-          (1.9146 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) +
-          (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) +
-          0.00029 * Math.sin(dr * 3 * M);
+        var DL = (1.9146 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) +
+          (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.00029 * Math.sin(dr * 3 * M);
         var L = (L0 + DL) * dr;
         L = L - Math.PI * 2 * Math.floor(L / (Math.PI * 2));
         return Math.floor((L / Math.PI) * 6);
@@ -306,11 +253,11 @@
         var last = 0;
         var i = 1;
         var arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-        do {
+        while (arc !== last && i < 14) {
           last = arc;
           i++;
           arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
-        } while (arc !== last && i < 14);
+        }
         return i - 1;
       }
 
@@ -359,47 +306,59 @@
         };
       }
 
-      function getCanChiDay(jd) {
-        return CAN[(jd + 9) % 10] + " " + CHI[(jd + 1) % 12];
-      }
+      var cachedDayKey = "";
 
-      function getCanChiYear(year) {
-        return CAN[(year + 6) % 10] + " " + CHI[(year + 8) % 12];
-      }
+      function tickClock() {
+        try {
+          var d = new Date();
+          setText("clock-hm", pad2(d.getHours()) + ":" + pad2(d.getMinutes()));
+          setText("clock-sec", pad2(d.getSeconds()));
 
-      var lastDayKey = "";
+          var day = d.getDate();
+          var month = d.getMonth() + 1;
+          var year = d.getFullYear();
+          var key = year + "-" + month + "-" + day;
 
-      function updateClockAndCalendar() {
-        var now = new Date();
-        var hh = pad2(now.getHours());
-        var mm = pad2(now.getMinutes());
-        var ss = pad2(now.getSeconds());
+          if (key !== cachedDayKey) {
+            cachedDayKey = key;
+            var wd = WEEKDAYS[d.getDay()] || "";
+            setText("solar-date", wd + ", " + pad2(day) + "/" + pad2(month) + "/" + year);
 
-        setText(elHm, hh + ":" + mm);
-        setText(elSec, ss);
-
-        var dd = now.getDate();
-        var mo = now.getMonth() + 1;
-        var yr = now.getFullYear();
-        var dayKey = yr + "-" + mo + "-" + dd;
-
-        if (dayKey !== lastDayKey) {
-          lastDayKey = dayKey;
-          var wd = WEEKDAYS[now.getDay()] || "";
-          setText(elSolar, wd + ", " + pad2(dd) + "/" + pad2(mo) + "/" + yr);
-
-          var lunar = convertSolar2Lunar(dd, mo, yr, 7);
-          var leapTxt = lunar.leap ? " (Nhuận)" : "";
-          setText(
-            elLunar,
-            "Âm: " + pad2(lunar.day) + "/" + pad2(lunar.month) + leapTxt +
-            " · Ngày " + getCanChiDay(lunar.jd) +
-            " (" + getCanChiYear(lunar.year) + ")"
-          );
+            var lunar = convertSolar2Lunar(day, month, year, 7);
+            var canChiDay = CAN[(lunar.jd + 9) % 10] + " " + CHI[(lunar.jd + 1) % 12];
+            var canChiYear = CAN[(lunar.year + 6) % 10] + " " + CHI[(lunar.year + 8) % 12];
+            setText(
+              "lunar-date",
+              "Âm: " + pad2(lunar.day) + "/" + pad2(lunar.month) +
+              (lunar.leap ? " (Nhuận)" : "") +
+              " · Ngày " + canChiDay + " (" + canChiYear + ")"
+            );
+          }
+        } catch (err) {
+          setText("solar-date", "Lỗi lịch");
         }
       }
 
-      function mapWeatherCode(code) {
+      tickClock();
+      setInterval(tickClock, 1000);
+    })();
+
+    // KHOI 2: THOI TIET (CO TIMEOUT 6S VA TU DONG TAT TRANG THAI DANG CAP NHAT)
+    (function () {
+      var CACHE_KEY = "lumia_weather_cache_v2";
+      var API_URL =
+        "https://api.open-meteo.com/v1/forecast?latitude=21.0285&longitude=105.8542" +
+        "&current_weather=true&hourly=relativehumidity_2m,precipitation_probability" +
+        "&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=Asia%2FBangkok";
+
+      function setText(id, txt) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = txt;
+        }
+      }
+
+      function describeCode(code) {
         if (code === 0) return "Trời quang";
         if (code === 1 || code === 2) return "Nắng nhẹ / Ít mây";
         if (code === 3) return "Nhiều mây";
@@ -411,57 +370,131 @@
         return "Thời tiết thay đổi";
       }
 
-      function updateWeatherIconColor(code) {
-        if (!elWeatherIcon) return;
-        if (code >= 51) {
-          elWeatherIcon.style.backgroundColor = "#4ea1ff";
-          elWeatherIcon.style.boxShadow = "0 0 14px rgba(78, 161, 255, 0.35)";
-        } else if (code === 3 || code === 45 || code === 48) {
-          elWeatherIcon.style.backgroundColor = "#9aa5b4";
-          elWeatherIcon.style.boxShadow = "none";
-        } else {
-          elWeatherIcon.style.backgroundColor = "#f5c451";
-          elWeatherIcon.style.boxShadow = "0 0 14px rgba(245, 196, 81, 0.35)";
+      function renderWeather(info, note) {
+        if (!info || typeof info.temp !== "number") {
+          setText("weather-status", "Hà Nội: Không tải được thời tiết" + (note ? " · " + note : ""));
+          setText("weather-detail", "");
+          setText("weather-tomorrow", "");
+          return;
         }
+        setText(
+          "weather-status",
+          "Hà Nội: " + info.temp + "°C · " + info.desc + (note ? " · " + note : "")
+        );
+        setText("weather-detail", info.detail || "");
+        setText("weather-tomorrow", info.tomorrow || "");
       }
 
-      function readCache() {
+      function loadCache() {
         try {
           if (!window.localStorage) return null;
           var raw = window.localStorage.getItem(CACHE_KEY);
-          if (!raw) return null;
-          return JSON.parse(raw);
+          return raw ? JSON.parse(raw) : null;
         } catch (e) {
           return null;
         }
       }
 
-      function writeCache(payload) {
+      function saveCache(info) {
         try {
           if (!window.localStorage) return;
           window.localStorage.setItem(CACHE_KEY, JSON.stringify({
-            savedAt: new Date().getTime(),
-            data: payload
+            ts: (new Date()).getTime(),
+            info: info
           }));
-        } catch (e) {
-          // Bo qua neu khong luu duoc cache
-        }
+        } catch (e) {}
       }
 
-      function renderWeather(data, tagText) {
-        if (!data || typeof data.temp !== "number") {
-          setText(elWeatherStatus, "Hà Nội: Chưa cập nhật được thời tiết");
-          setText(elWeatherDetail, "Thiết bị hoặc kết nối chưa phản hồi trong " + (REQUEST_TIMEOUT_MS / 1000) + "s");
-          setText(elWeatherTomorrow, "");
-          updateWeatherIconColor(3);
+      function parseJson(text) {
+        var obj = JSON.parse(text);
+        var cur = obj.current_weather;
+        if (!cur || typeof cur.temperature !== "number") return null;
+
+        var daily = obj.daily || {};
+        var hourly = obj.hourly || {};
+        var min0 = (daily.temperature_2m_min && daily.temperature_2m_min.length > 0) ? Math.round(daily.temperature_2m_min[0]) : "--";
+        var max0 = (daily.temperature_2m_max && daily.temperature_2m_max.length > 0) ? Math.round(daily.temperature_2m_max[0]) : "--";
+        var hum = (hourly.relativehumidity_2m && hourly.relativehumidity_2m.length > 0) ? hourly.relativehumidity_2m[0] : "--";
+        var rain = (hourly.precipitation_probability && hourly.precipitation_probability.length > 0) ? hourly.precipitation_probability[0] : "--";
+        var wind = typeof cur.windspeed === "number" ? Math.round(cur.windspeed) : "--";
+
+        var min1 = (daily.temperature_2m_min && daily.temperature_2m_min.length > 1) ? Math.round(daily.temperature_2m_min[1]) : "--";
+        var max1 = (daily.temperature_2m_max && daily.temperature_2m_max.length > 1) ? Math.round(daily.temperature_2m_max[1]) : "--";
+        var code1 = (daily.weathercode && daily.weathercode.length > 1) ? daily.weathercode[1] : null;
+
+        return {
+          temp: Math.round(cur.temperature),
+          desc: describeCode(cur.weathercode),
+          detail: "Hôm nay: " + min0 + "°C – " + max0 + "°C · Độ ẩm " + hum + "% · Gió " + wind + " km/h · Mưa " + rain + "%",
+          tomorrow: "Ngày mai: " + min1 + "°C – " + max1 + "°C (" + describeCode(code1) + ")"
+        };
+      }
+
+      function startWeather() {
+        var cached = loadCache();
+        var now = (new Date()).getTime();
+        var hasCachedInfo = cached && cached.info;
+
+        if (hasCachedInfo) {
+          renderWeather(cached.info, "Cache");
+          if (cached.ts && (now - cached.ts) < 30 * 60 * 1000) {
+            return;
+          }
+        } else {
+          setText("weather-status", "Hà Nội: Đang kiểm tra thời tiết...");
+        }
+
+        if (typeof XMLHttpRequest === "undefined") {
+          renderWeather(hasCachedInfo ? cached.info : null, hasCachedInfo ? "Cache" : "Không hỗ trợ XHR");
           return;
         }
 
-        var suffix = tagText ? " · " + tagText : "";
-        setText(
-          elWeatherStatus,
-          "Hà Nội: " + data.temp + "°C · " + (data.desc || "Thời tiết hiện tại") + suffix
-        );
-        setText(elWeatherDetail, data.detail || "");
-        setText(elWeatherTomorrow, data.tomorrow || "");
-        updateWeatherIconColor(data.
+        var xhr = new XMLHttpRequest();
+        var finished = false;
+
+        function fail(reason) {
+          if (finished) return;
+          finished = true;
+          if (hasCachedInfo) {
+            renderWeather(cached.info, "Dữ liệu cũ");
+          } else {
+            renderWeather(null, reason || "Quá thời gian");
+          }
+        }
+
+        try {
+          xhr.open("GET", API_URL, true);
+          xhr.timeout = 6000;
+          xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4 || finished) return;
+            finished = true;
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                var parsed = parseJson(xhr.responseText);
+                if (parsed) {
+                  saveCache(parsed);
+                  renderWeather(parsed, "");
+                  return;
+                }
+              } catch (e) {}
+            }
+            fail("Lỗi mạng/SSL");
+          };
+          xhr.ontimeout = function () { fail("Hết giờ 6s"); };
+          xhr.onerror = function () { fail("Lỗi kết nối"); };
+          xhr.send(null);
+        } catch (e) {
+          fail("Lỗi khởi tạo");
+        }
+
+        // Chot an toan sau 7 giay neu trinh duyet cu khong kich hoat ontimeout
+        setTimeout(function () {
+          fail("Quá thời gian");
+        }, 7000);
+      }
+
+      startWeather();
+    })();
+  </script>
+</body>
+</html>
