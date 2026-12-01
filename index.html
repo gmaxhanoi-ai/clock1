@@ -411,7 +411,7 @@
           done = true;
           try { xhr.abort(); } catch (e) {}
           onFail();
-        }, 6500);
+        }, 6000);
 
         xhr.open("GET", url, true);
         xhr.onreadystatechange = function () {
