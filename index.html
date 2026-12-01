@@ -165,7 +165,7 @@
         var m = mm + 12 * a - 3;
         var jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
         if (jd < 2299161) {
-          jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+          jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32083;
         }
         return jd;
       }
@@ -278,4 +278,108 @@
         if (key !== cachedDayKey) {
           cachedDayKey = key;
           var wd = WEEKDAYS[d.getDay()] || "";
-          setText("solar-date", wd + ", " + pad2(day
+          setText("solar-date", wd + ", " + pad2(day) + "/" + pad2(month) + "/" + year);
+
+          var lunar = convertSolar2Lunar(day, month, year, 7);
+          var canChiDay = CAN[(lunar.jd + 9) % 10] + " " + CHI[(lunar.jd + 1) % 12];
+          var canChiYear = CAN[(lunar.year + 6) % 10] + " " + CHI[(lunar.year + 8) % 12];
+          setText(
+            "lunar-date",
+            "Âm: " + pad2(lunar.day) + "/" + pad2(lunar.month) + (lunar.leap ? " (Nhuận)" : "") +
+            " · Ngày " + canChiDay + " (" + canChiYear + ")"
+          );
+        }
+      }
+
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      var WEATHER_URL =
+        "https://api.open-meteo.com/v1/forecast?latitude=21.0285&longitude=105.8542" +
+        "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+        "&daily=temperature_2m_max,temperature_2m_min,weather_code" +
+        "&timezone=Asia%2FBangkok&forecast_days=2";
+
+      var weatherTimer = null;
+      var hasWeatherError = false;
+
+      function describeCode(code) {
+        if (code === 0) return "Trời quang";
+        if (code === 1 || code === 2) return "Nắng nhẹ / Ít mây";
+        if (code === 3) return "Nhiều mây";
+        if (code === 45 || code === 48) return "Sương mù";
+        if (code === 51 || code === 53 || code === 55) return "Mưa phùn";
+        if (code >= 61 && code <= 67) return "Có mưa";
+        if (code >= 80 && code <= 82) return "Mưa rào";
+        if (code >= 95) return "Dông";
+        return "Thời tiết thay đổi";
+      }
+
+      function renderWeatherSvg(code) {
+        var icon = document.getElementById("weather-icon");
+        if (!icon) return;
+        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 99)) {
+          icon.innerHTML = SVG_RAIN;
+        } else if (code === 0 || code === 1) {
+          icon.innerHTML = SVG_SUN;
+        } else {
+          icon.innerHTML = SVG_CLOUD;
+        }
+      }
+
+      function scheduleNextWeather(delayMs) {
+        if (weatherTimer) clearTimeout(weatherTimer);
+        weatherTimer = setTimeout(loadWeather, delayMs);
+      }
+
+      function loadWeather() {
+        renderWeatherSvg(2);
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", WEATHER_URL, true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                var data = JSON.parse(xhr.responseText);
+                var cur = data.current;
+                var daily = data.daily || {};
+                var tempNow = Math.round(cur.temperature_2m);
+                var humNow = cur.relative_humidity_2m;
+                var windNow = Math.round(cur.wind_speed_10m);
+                var descNow = describeCode(cur.weather_code);
+
+                hasWeatherError = false;
+                renderWeatherSvg(cur.weather_code);
+                setText("weather-status", "Hà Nội: " + tempNow + "°C · " + descNow);
+
+                var min0 = daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[0]) : "--";
+                var max0 = daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[0]) : "--";
+                setText("weather-detail", "Hôm nay: " + min0 + "°C – " + max0 + "°C · Độ ẩm " + humNow + "% · Gió " + windNow + " km/h");
+
+                var min1 = daily.temperature_2m_min ? Math.round(daily.temperature_2m_min[1]) : "--";
+                var max1 = daily.temperature_2m_max ? Math.round(daily.temperature_2m_max[1]) : "--";
+                var code1 = daily.weather_code ? daily.weather_code[1] : null;
+                setText("weather-tomorrow", "Ngày mai: " + min1 + "°C – " + max1 + "°C (" + describeCode(code1) + ")");
+
+                scheduleNextWeather(15 * 60 * 1000);
+                return;
+              } catch (e) {}
+            }
+            hasWeatherError = true;
+            setText("weather-status", "Hà Nội: Chưa tải được thời tiết (thử lại sau 30s)");
+            scheduleNextWeather(30000);
+          }
+        };
+        xhr.onerror = function () {
+          hasWeatherError = true;
+          setText("weather-status", "Hà Nội: Lỗi mạng (thử lại sau 30s)");
+          scheduleNextWeather(30000);
+        };
+        xhr.send(null);
+      }
+
+      loadWeather();
+    })();
+  </script>
+</body>
+</html>
