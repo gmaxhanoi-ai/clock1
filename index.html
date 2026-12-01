@@ -343,158 +343,167 @@
       setInterval(tickClock, 1000);
     })();
 
-    // KHOI 2: THOI TIET (CO TIMEOUT 6S VA TU DONG TAT TRANG THAI DANG CAP NHAT)
-    (function () {
-      var CACHE_KEY = "lumia_weather_cache_v2";
-      var API_URL =
-        "https://api.open-meteo.com/v1/forecast?latitude=21.0285&longitude=105.8542" +
-        "&current_weather=true&hourly=relativehumidity_2m,precipitation_probability" +
-        "&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=Asia%2FBangkok";
+  // KHOI 2: THOI TIET (LUON THU CAP NHAT VA TU THU LAI KHI LOI)
+(function () {
+  var CACHE_KEY = "lumia_weather_cache_v3";
+  var API_URL =
+    "https://api.open-meteo.com/v1/forecast?latitude=21.0285&longitude=105.8542" +
+    "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m" +
+    "&daily=temperature_2m_max,temperature_2m_min,weather_code" +
+    "&timezone=Asia%2FBangkok&forecast_days=2";
 
-      function setText(id, txt) {
-        var el = document.getElementById(id);
-        if (el) {
-          el.innerHTML = txt;
-        }
-      }
+  var retryTimer = null;
 
-      function describeCode(code) {
-        if (code === 0) return "Trời quang";
-        if (code === 1 || code === 2) return "Nắng nhẹ / Ít mây";
-        if (code === 3) return "Nhiều mây";
-        if (code === 45 || code === 48) return "Sương mù";
-        if (code === 51 || code === 53 || code === 55) return "Mưa phùn";
-        if (code >= 61 && code <= 67) return "Có mưa";
-        if (code >= 80 && code <= 82) return "Mưa rào";
-        if (code >= 95) return "Dông";
-        return "Thời tiết thay đổi";
-      }
+  function setText(id, txt) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.innerHTML = txt;
+    }
+  }
 
-      function renderWeather(info, note) {
-        if (!info || typeof info.temp !== "number") {
-          setText("weather-status", "Hà Nội: Không tải được thời tiết" + (note ? " · " + note : ""));
-          setText("weather-detail", "");
-          setText("weather-tomorrow", "");
-          return;
-        }
-        setText(
-          "weather-status",
-          "Hà Nội: " + info.temp + "°C · " + info.desc + (note ? " · " + note : "")
-        );
-        setText("weather-detail", info.detail || "");
-        setText("weather-tomorrow", info.tomorrow || "");
-      }
+  function describeCode(code) {
+    if (code === 0) return "Trời quang";
+    if (code === 1 || code === 2) return "Nắng nhẹ / Ít mây";
+    if (code === 3) return "Nhiều mây";
+    if (code === 45 || code === 48) return "Sương mù";
+    if (code === 51 || code === 53 || code === 55) return "Mưa phùn";
+    if (code >= 61 && code <= 67) return "Có mưa";
+    if (code >= 80 && code <= 82) return "Mưa rào";
+    if (code >= 95) return "Dông";
+    return "Thời tiết thay đổi";
+  }
 
-      function loadCache() {
-        try {
-          if (!window.localStorage) return null;
-          var raw = window.localStorage.getItem(CACHE_KEY);
-          return raw ? JSON.parse(raw) : null;
-        } catch (e) {
-          return null;
-        }
-      }
+  function renderWeather(info, note) {
+    if (!info || typeof info.temp !== "number") {
+      setText("weather-status", "Hà Nội: Chưa cập nhật được thời tiết" + (note ? " (" + note + ")" : ""));
+      setText("weather-detail", "Đang chờ kết nối để thử lại...");
+      setText("weather-tomorrow", "");
+      return;
+    }
+    setText("weather-status", "Hà Nội: " + info.temp + "°C · " + info.desc + (note ? " · " + note : ""));
+    setText("weather-detail", info.detail || "");
+    setText("weather-tomorrow", info.tomorrow || "");
+  }
 
-      function saveCache(info) {
-        try {
-          if (!window.localStorage) return;
-          window.localStorage.setItem(CACHE_KEY, JSON.stringify({
-            ts: (new Date()).getTime(),
-            info: info
-          }));
-        } catch (e) {}
-      }
+  function loadCache() {
+    try {
+      if (!window.localStorage) return null;
+      var raw = window.localStorage.getItem(CACHE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
 
-      function parseJson(text) {
-        var obj = JSON.parse(text);
-        var cur = obj.current_weather;
-        if (!cur || typeof cur.temperature !== "number") return null;
+  function saveCache(info) {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify({
+        ts: (new Date()).getTime(),
+        info: info
+      }));
+    } catch (e) {}
+  }
 
-        var daily = obj.daily || {};
-        var hourly = obj.hourly || {};
-        var min0 = (daily.temperature_2m_min && daily.temperature_2m_min.length > 0) ? Math.round(daily.temperature_2m_min[0]) : "--";
-        var max0 = (daily.temperature_2m_max && daily.temperature_2m_max.length > 0) ? Math.round(daily.temperature_2m_max[0]) : "--";
-        var hum = (hourly.relativehumidity_2m && hourly.relativehumidity_2m.length > 0) ? hourly.relativehumidity_2m[0] : "--";
-        var rain = (hourly.precipitation_probability && hourly.precipitation_probability.length > 0) ? hourly.precipitation_probability[0] : "--";
-        var wind = typeof cur.windspeed === "number" ? Math.round(cur.windspeed) : "--";
+  function parseJson(text) {
+    var obj = JSON.parse(text);
+    var cur = obj.current;
+    if (!cur || typeof cur.temperature_2m !== "number") return null;
 
-        var min1 = (daily.temperature_2m_min && daily.temperature_2m_min.length > 1) ? Math.round(daily.temperature_2m_min[1]) : "--";
-        var max1 = (daily.temperature_2m_max && daily.temperature_2m_max.length > 1) ? Math.round(daily.temperature_2m_max[1]) : "--";
-        var code1 = (daily.weathercode && daily.weathercode.length > 1) ? daily.weathercode[1] : null;
+    var daily = obj.daily || {};
+    var min0 = (daily.temperature_2m_min && daily.temperature_2m_min.length > 0) ? Math.round(daily.temperature_2m_min[0]) : "--";
+    var max0 = (daily.temperature_2m_max && daily.temperature_2m_max.length > 0) ? Math.round(daily.temperature_2m_max[0]) : "--";
+    var hum = (typeof cur.relative_humidity_2m === "number") ? cur.relative_humidity_2m : "--";
+    var wind = (typeof cur.wind_speed_10m === "number") ? Math.round(cur.wind_speed_10m) : "--";
 
-        return {
-          temp: Math.round(cur.temperature),
-          desc: describeCode(cur.weathercode),
-          detail: "Hôm nay: " + min0 + "°C – " + max0 + "°C · Độ ẩm " + hum + "% · Gió " + wind + " km/h · Mưa " + rain + "%",
-          tomorrow: "Ngày mai: " + min1 + "°C – " + max1 + "°C (" + describeCode(code1) + ")"
-        };
-      }
+    var min1 = (daily.temperature_2m_min && daily.temperature_2m_min.length > 1) ? Math.round(daily.temperature_2m_min[1]) : "--";
+    var max1 = (daily.temperature_2m_max && daily.temperature_2m_max.length > 1) ? Math.round(daily.temperature_2m_max[1]) : "--";
+    var code1 = (daily.weather_code && daily.weather_code.length > 1) ? daily.weather_code[1] : null;
 
-      function startWeather() {
-        var cached = loadCache();
-        var now = (new Date()).getTime();
-        var hasCachedInfo = cached && cached.info;
+    return {
+      temp: Math.round(cur.temperature_2m),
+      desc: describeCode(cur.weather_code),
+      detail: "Hôm nay: " + min0 + "°C – " + max0 + "°C · Độ ẩm " + hum + "% · Gió " + wind + " km/h",
+      tomorrow: "Ngày mai: " + min1 + "°C – " + max1 + "°C (" + describeCode(code1) + ")"
+    };
+  }
 
-        if (hasCachedInfo) {
-          renderWeather(cached.info, "Cache");
-          if (cached.ts && (now - cached.ts) < 30 * 60 * 1000) {
-            return;
-          }
-        } else {
-          setText("weather-status", "Hà Nội: Đang kiểm tra thời tiết...");
-        }
-
-        if (typeof XMLHttpRequest === "undefined") {
-          renderWeather(hasCachedInfo ? cached.info : null, hasCachedInfo ? "Cache" : "Không hỗ trợ XHR");
-          return;
-        }
-
-        var xhr = new XMLHttpRequest();
-        var finished = false;
-
-        function fail(reason) {
-          if (finished) return;
-          finished = true;
-          if (hasCachedInfo) {
-            renderWeather(cached.info, "Dữ liệu cũ");
-          } else {
-            renderWeather(null, reason || "Quá thời gian");
-          }
-        }
-
-        try {
-          xhr.open("GET", API_URL, true);
-          xhr.timeout = 6000;
-          xhr.onreadystatechange = function () {
-            if (xhr.readyState !== 4 || finished) return;
-            finished = true;
-            if (xhr.status >= 200 && xhr.status < 300) {
-              try {
-                var parsed = parseJson(xhr.responseText);
-                if (parsed) {
-                  saveCache(parsed);
-                  renderWeather(parsed, "");
-                  return;
-                }
-              } catch (e) {}
-            }
-            fail("Lỗi mạng/SSL");
-          };
-          xhr.ontimeout = function () { fail("Hết giờ 6s"); };
-          xhr.onerror = function () { fail("Lỗi kết nối"); };
-          xhr.send(null);
-        } catch (e) {
-          fail("Lỗi khởi tạo");
-        }
-
-        // Chot an toan sau 7 giay neu trinh duyet cu khong kich hoat ontimeout
-        setTimeout(function () {
-          fail("Quá thời gian");
-        }, 7000);
-      }
-
+  function scheduleRetry() {
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(function () {
       startWeather();
-    })();
-  </script>
+    }, 30000);
+  }
+
+  function startWeather() {
+    var cached = loadCache();
+    var hasCachedInfo = cached && cached.info;
+
+    if (hasCachedInfo) {
+      renderWeather(cached.info, "Cache");
+    } else {
+      setText("weather-status", "Hà Nội: Đang tải thời tiết...");
+      setText("weather-detail", "");
+      setText("weather-tomorrow", "");
+    }
+
+    if (typeof XMLHttpRequest === "undefined") {
+      renderWeather(hasCachedInfo ? cached.info : null, "Không hỗ trợ XHR");
+      return;
+    }
+
+    var xhr = new XMLHttpRequest();
+    var finished = false;
+    var safetyTimer = null;
+
+    function fail(reason) {
+      if (finished) return;
+      finished = true;
+      if (safetyTimer) clearTimeout(safetyTimer);
+      if (hasCachedInfo) {
+        renderWeather(cached.info, "Dữ liệu cũ");
+      } else {
+        renderWeather(null, reason || "Thử lại sau 30s");
+      }
+      scheduleRetry();
+    }
+
+    try {
+      xhr.open("GET", API_URL, true);
+      xhr.timeout = 8000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || finished) return;
+        finished = true;
+        if (safetyTimer) clearTimeout(safetyTimer);
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            var parsed = parseJson(xhr.responseText);
+            if (parsed) {
+              saveCache(parsed);
+              renderWeather(parsed, "");
+              // Lên lịch cập nhật lại sau mỗi 15 phút
+              if (retryTimer) clearTimeout(retryTimer);
+              retryTimer = setTimeout(startWeather, 15 * 60 * 1000);
+              return;
+            }
+          } catch (e) {}
+        }
+        fail("Lỗi dữ liệu");
+      };
+      xhr.ontimeout = function () { fail("Quá thời gian"); };
+      xhr.onerror = function () { fail("Lỗi mạng"); };
+      xhr.send(null);
+    } catch (e) {
+      fail("Lỗi khởi tạo");
+    }
+
+    safetyTimer = setTimeout(function () {
+      fail("Quá thời gian");
+    }, 9000);
+  }
+
+  startWeather();
+})();
 </body>
 </html>
